@@ -32,17 +32,15 @@ app = Flask(__name__, static_folder='')
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 sessions = {}
-active_users = set()  # Track currently logged-in users
+active_users = set()
 
 # Load or initialize data
 if not os.path.exists(DATA_FILE):
     logger.info('Creating new data.json...')
     data = {
-        'items': [],
-        'history': [],
-        'logins': [],
         'users': [],
-        'user_data': {}  # Per-user storage
+        'logins': [],
+        'user_data': {}
     }
     with open(DATA_FILE, 'w') as f:
         json.dump(data, f, indent=2)
@@ -53,17 +51,13 @@ else:
         logger.info('data.json loaded successfully')
     except json.JSONDecodeError as e:
         logger.error(f'JSON parsing error: {e}')
-        data = {'items': [], 'history': [], 'logins': [], 'users': [], 'user_data': {}}
+        data = {'users': [], 'logins': [], 'user_data': {}}
 
 # Ensure all required keys exist
 if 'users' not in data:
     data['users'] = []
 if 'logins' not in data:
     data['logins'] = []
-if 'items' not in data:
-    data['items'] = []
-if 'history' not in data:
-    data['history'] = []
 if 'user_data' not in data:
     data['user_data'] = {}
 
@@ -81,7 +75,6 @@ def save_data():
     except Exception as e:
         logger.error(f'Error saving data: {e}')
 
-
 def get_user_data(email):
     """Get or create user-specific data"""
     if email not in data['user_data']:
@@ -93,7 +86,6 @@ def get_user_data(email):
         save_data()
     return data['user_data'][email]
 
-
 def create_token(user):
     t = str(uuid.uuid4())
     sessions[t] = user
@@ -101,7 +93,6 @@ def create_token(user):
     logger.debug(f'Token created for {user.get("email")}')
     logger.info(f'Active users now: {len(active_users)}')
     return t
-
 
 @app.route('/api/register', methods=['POST'])
 def register():
@@ -151,7 +142,6 @@ def register():
         logger.error(f'Register error: {e}', exc_info=True)
         return jsonify({'message': f'Server error: {str(e)}'}), 500
 
-
 @app.route('/api/login', methods=['POST'])
 def login():
     logger.debug('=== LOGIN REQUEST ===')
@@ -198,7 +188,6 @@ def login():
         logger.error(f'Login error: {e}', exc_info=True)
         return jsonify({'message': f'Server error'}), 500
 
-
 @app.route('/api/logout', methods=['POST'])
 def logout():
     logger.debug('=== LOGOUT REQUEST ===')
@@ -218,7 +207,6 @@ def logout():
     except Exception as e:
         logger.error(f'Logout error: {e}')
         return jsonify({'message': 'Error'}), 500
-
 
 @app.route('/api/inventory', methods=['GET', 'POST'])
 def inventory():
@@ -251,7 +239,6 @@ def inventory():
     except Exception as e:
         logger.error(f'Inventory error: {e}', exc_info=True)
         return jsonify({'message': f'Server error'}), 500
-
 
 @app.route('/api/inventory/<int:item_id>', methods=['PATCH', 'DELETE'])
 def inventory_item(item_id):
@@ -292,7 +279,6 @@ def inventory_item(item_id):
         logger.error(f'Inventory item error: {e}', exc_info=True)
         return jsonify({'message': f'Server error'}), 500
 
-
 @app.route('/api/sign', methods=['POST'])
 def sign():
     logger.debug('=== SIGN REQUEST ===')
@@ -328,7 +314,8 @@ def sign():
             'purpose': purpose or '',
             'signature': signature,
             'date': datetime.utcnow().date().isoformat(),
-            'time': datetime.utcnow().time().strftime('%H:%M')
+            'time': datetime.utcnow().time().strftime('%H:%M'),
+            'email': user['email']
         }
         user_data['history'].insert(0, entry)
         
@@ -344,7 +331,6 @@ def sign():
     except Exception as e:
         logger.error(f'Sign error: {e}', exc_info=True)
         return jsonify({'message': f'Server error'}), 500
-
 
 @app.route('/api/fault', methods=['POST'])
 def fault():
@@ -367,42 +353,31 @@ def fault():
         if not itemIds or not description:
             return jsonify({'message': 'Missing fields'}), 400
         
+        # Mark items as faulty and record fault report
         for iid in itemIds:
             it = next((x for x in user_data['items'] if x['id'] == iid), None)
             if it:
                 it['status'] = 'faulty'
-                # Store faulty info
-                user_data['faulty'].append({
+                fault_entry = {
+                    'id': int(uuid.uuid4().int & (1<<31)-1),
                     'itemId': iid,
                     'itemName': it['name'],
                     'description': description,
                     'solution': solution,
                     'reportedBy': user['name'],
+                    'email': user['email'],
                     'date': datetime.utcnow().date().isoformat(),
                     'time': datetime.utcnow().time().strftime('%H:%M')
-                })
+                }
+                user_data['faulty'].append(fault_entry)
         
-        entry = {
-            'id': int(uuid.uuid4().int & (1<<31)-1),
-            'action': 'Fault Report',
-            'itemIds': itemIds,
-            'itemNames': [next((it['name'] for it in user_data['items'] if it['id'] == i), 'Unknown') for i in itemIds],
-            'userName': user['name'],
-            'dept': 'N/A',
-            'description': description,
-            'solution': solution,
-            'date': datetime.utcnow().date().isoformat(),
-            'time': datetime.utcnow().time().strftime('%H:%M')
-        }
-        user_data['history'].insert(0, entry)
         save_data()
         logger.info(f'✓ Fault reported by {user["email"]}')
-        return jsonify({'entry': entry})
+        return jsonify({'message': 'Fault recorded', 'count': len(itemIds)})
     
     except Exception as e:
         logger.error(f'Fault error: {e}', exc_info=True)
         return jsonify({'message': f'Server error'}), 500
-
 
 @app.route('/api/faulty', methods=['GET'])
 def get_faulty():
@@ -423,7 +398,6 @@ def get_faulty():
         logger.error(f'Get faulty error: {e}')
         return jsonify({'message': 'Error'}), 500
 
-
 @app.route('/api/fix/<int:item_id>', methods=['POST'])
 def fix_item(item_id):
     logger.debug(f'=== FIX REQUEST {item_id} ===')
@@ -442,16 +416,15 @@ def fix_item(item_id):
         if not it:
             return jsonify({'message': 'Not found'}), 404
         
-        it['status'] = 'returned'
+        it['status'] = 'available'
         user_data['faulty'] = [f for f in user_data.get('faulty', []) if f['itemId'] != item_id]
         save_data()
-        logger.info(f'✓ Item marked returned: {item_id}')
+        logger.info(f'✓ Item marked fixed: {item_id}')
         return jsonify({'item': it})
     
     except Exception as e:
         logger.error(f'Fix error: {e}')
         return jsonify({'message': 'Error'}), 500
-
 
 @app.route('/api/history', methods=['GET'])
 def get_history():
@@ -471,7 +444,6 @@ def get_history():
     except Exception as e:
         logger.error(f'Get history error: {e}')
         return jsonify({'message': 'Error'}), 500
-
 
 @app.route('/api/admin/monitor', methods=['GET'])
 def admin_monitor():
@@ -495,7 +467,8 @@ def admin_monitor():
                 'name': usr['name'],
                 'registered_at': usr['registered_at'],
                 'items_count': len(user_data.get('items', [])),
-                'history_count': len(user_data.get('history', []))
+                'history_count': len(user_data.get('history', [])),
+                'faulty_count': len(user_data.get('faulty', []))
             })
         
         # Get login/logout logs
@@ -505,19 +478,18 @@ def admin_monitor():
         logger.info(f'✓ Admin monitor accessed. Active users: {active_count}')
         return jsonify({
             'users': users_list,
-            'logins': logins[-100:],  # Last 100 logins
+            'logins': logins[-100:],
             'active_users_count': active_count,
             'total_users': len(data.get('users', []))
         })
     
     except Exception as e:
         logger.error(f'Admin monitor error: {e}', exc_info=True)
-        return jsonify({'message': 'Error'}), 500
+        return jsonify({'message': f'Error: {str(e)}'}), 500
 
-
-@app.route('/api/admin/user/<email>/inventory', methods=['GET', 'POST'])
+@app.route('/api/admin/user/<email>/inventory', methods=['GET'])
 def admin_user_inventory(email):
-    """Admin can view/manage specific user's inventory"""
+    """Admin can view specific user's inventory"""
     logger.debug(f'=== ADMIN USER INVENTORY {email} ===')
     
     try:
@@ -529,67 +501,90 @@ def admin_user_inventory(email):
             return jsonify({'message': 'Admin required'}), 403
         
         user_data = get_user_data(email)
-        
-        if request.method == 'GET':
-            return jsonify({'items': user_data.get('items', [])})
-        
-        # Admin can add/modify items
-        body = request.get_json() or {}
-        action = body.get('action')
-        
-        if action == 'add':
-            item = {'id': int(uuid.uuid4().int & (1<<31)-1), 'name': body.get('name'), 'status': 'available'}
-            user_data['items'].insert(0, item)
-            save_data()
-            logger.info(f'Admin added item for {email}')
-            return jsonify({'item': item})
-        
-        elif action == 'sign_out':
-            itemIds = body.get('itemIds', [])
-            for iid in itemIds:
-                it = next((x for x in user_data['items'] if x['id'] == iid), None)
-                if it:
-                    it['status'] = 'signed-out'
-            save_data()
-            logger.info(f'Admin signed out items for {email}')
-            return jsonify({'items': user_data.get('items', [])})
-        
-        elif action == 'sign_in':
-            itemIds = body.get('itemIds', [])
-            for iid in itemIds:
-                it = next((x for x in user_data['items'] if x['id'] == iid), None)
-                if it:
-                    it['status'] = 'available'
-            save_data()
-            logger.info(f'Admin signed in items for {email}')
-            return jsonify({'items': user_data.get('items', [])})
-        
-        elif action == 'mark_faulty':
-            itemIds = body.get('itemIds', [])
-            description = body.get('description', 'Admin reported')
-            for iid in itemIds:
-                it = next((x for x in user_data['items'] if x['id'] == iid), None)
-                if it:
-                    it['status'] = 'faulty'
-                    user_data['faulty'].append({
-                        'itemId': iid,
-                        'itemName': it['name'],
-                        'description': description,
-                        'solution': body.get('solution', ''),
-                        'reportedBy': 'Admin',
-                        'date': datetime.utcnow().date().isoformat(),
-                        'time': datetime.utcnow().time().strftime('%H:%M')
-                    })
-            save_data()
-            logger.info(f'Admin marked items faulty for {email}')
-            return jsonify({'items': user_data.get('items', [])})
-        
-        return jsonify({'message': 'Invalid action'}), 400
+        return jsonify({
+            'items': user_data.get('items', []),
+            'history': user_data.get('history', []),
+            'faulty': user_data.get('faulty', [])
+        })
     
     except Exception as e:
         logger.error(f'Admin inventory error: {e}', exc_info=True)
         return jsonify({'message': 'Error'}), 500
 
+@app.route('/api/admin/user/<email>/action', methods=['POST'])
+def admin_user_action(email):
+    """Admin can perform actions on user's items"""
+    logger.debug(f'=== ADMIN USER ACTION {email} ===')
+    
+    try:
+        auth = request.headers.get('Authorization', '')
+        token = auth.split(' ', 1)[1] if auth.startswith('Bearer ') else None
+        user = sessions.get(token)
+        
+        if not user or user.get('role') != 'admin':
+            return jsonify({'message': 'Admin required'}), 403
+        
+        user_data = get_user_data(email)
+        body = request.get_json() or {}
+        action = body.get('action')
+        itemIds = body.get('itemIds', [])
+
+        if not action:
+            return jsonify({'message': 'Action required'}), 400
+
+        if action == 'mark_faulty':
+            description = body.get('description', 'Admin reported')
+            solution = body.get('solution', '')
+            for iid in itemIds:
+                it = next((x for x in user_data['items'] if x['id'] == iid), None)
+                if it:
+                    it['status'] = 'faulty'
+                    fault_entry = {
+                        'id': int(uuid.uuid4().int & (1<<31)-1),
+                        'itemId': iid,
+                        'itemName': it['name'],
+                        'description': description,
+                        'solution': solution,
+                        'reportedBy': 'Admin',
+                        'email': email,
+                        'date': datetime.utcnow().date().isoformat(),
+                        'time': datetime.utcnow().time().strftime('%H:%M')
+                    }
+                    user_data['faulty'].append(fault_entry)
+
+        elif action == 'fix_item':
+            for iid in itemIds:
+                it = next((x for x in user_data['items'] if x['id'] == iid), None)
+                if it:
+                    it['status'] = 'available'
+                    user_data['faulty'] = [f for f in user_data.get('faulty', []) if f['itemId'] != iid]
+
+        elif action == 'sign_out':
+            for iid in itemIds:
+                it = next((x for x in user_data['items'] if x['id'] == iid), None)
+                if it:
+                    it['status'] = 'signed-out'
+
+        elif action == 'sign_in':
+            for iid in itemIds:
+                it = next((x for x in user_data['items'] if x['id'] == iid), None)
+                if it:
+                    it['status'] = 'available'
+
+        else:
+            return jsonify({'message': 'Invalid admin action'}), 400
+
+        save_data()
+        logger.info(f'✓ Admin action {action} completed for {email}')
+        return jsonify({
+            'success': True,
+            'items': user_data.get('items', []),
+            'faulty': user_data.get('faulty', [])
+        })
+    
+    except Exception as e:
+        logger.error(f'Admin action error: {e}', exc_info=True)
+        return jsonify({'message': f'Error: {str(e)}'}), 500
 
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')
@@ -601,10 +596,8 @@ def catch_all(path):
             pass
     return send_from_directory('.', 'index.html')
 
-
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     logger.info(f'Starting Flask server on 0.0.0.0:{port}')
     print(f"\n✓ Server running: http://127.0.0.1:{port}\n")
     app.run(host='0.0.0.0', port=port, debug=True)
-    

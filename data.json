@@ -118,6 +118,111 @@
       "email": "Tokoni@gmail.com",
       "time": "2026-05-26T06:03:05.578310",
       "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T06:46:13.075680",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T06:48:10.344853",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T06:48:10.356811",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T07:00:45.452075",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T07:00:45.452862",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T07:04:41.552397",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T07:26:14.634246",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku20@gmail.com",
+      "time": "2026-05-26T07:30:23.279022",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T07:51:42.932442",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T07:53:34.216609",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku@gmail.com",
+      "time": "2026-05-26T07:59:38.181669",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T08:03:29.828432",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku20@gmail.com",
+      "time": "2026-05-26T08:03:59.517181",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T08:11:34.898807",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku20@gmail.com",
+      "time": "2026-05-26T08:15:32.061559",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T08:21:01.723327",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku20@gmail.com",
+      "time": "2026-05-26T08:23:58.994242",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T15:48:44.078941",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T15:49:32.689188",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T17:56:15.310984",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T17:57:17.583008",
+      "action": "login"
     }
   ],
   "users": [
@@ -144,10 +249,21 @@
       "password": "Tokoni123",
       "name": "Tokoni",
       "registered_at": "2026-05-25T21:46:27.931641"
+    },
+    {
+      "email": "lysteribioku20@gmail.com",
+      "password": "Lyster1987",
+      "name": "Lyster",
+      "registered_at": "2026-05-26T07:30:23.235782"
     }
   ],
   "user_data": {
     "Tokoni@gmail.com": {
+      "items": [],
+      "history": [],
+      "faulty": []
+    },
+    "lysteribioku20@gmail.com": {
       "items": [],
       "history": [],
       "faulty": []

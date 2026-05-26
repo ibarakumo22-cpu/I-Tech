@@ -21,108 +21,67 @@
           </div>
         </div>
 
+        <!-- Auth Tabs -->
+        <div class="auth-tabs">
+          <button
+            class="tab-button active"
+            id="loginTabBtn"
+            onclick="setAuthMode('login')"
+          >
+            Login
+          </button>
+          <button
+            class="tab-button"
+            id="registerTabBtn"
+            onclick="setAuthMode('register')"
+          >
+            Register
+          </button>
+        </div>
+
         <!-- Login Form -->
         <div id="loginForm" class="form-block">
-          <div style="display: flex; gap: 12px; margin-bottom: 16px">
-            <button
-              class="tab-button active"
-              id="loginTabBtn"
-              onclick="setAuthMode('login')"
-              style="flex: 1"
-            >
-              Login
-            </button>
-            <button
-              class="tab-button"
-              id="registerTabBtn"
-              onclick="setAuthMode('register')"
-              style="flex: 1"
-            >
-              Register
-            </button>
-          </div>
           <label>Email</label>
-          <input id="loginEmail" type="email" placeholder="admin@itech.local" />
+          <input id="loginEmail" type="email" placeholder="your@email.com" />
           <label>Password</label>
-          <input id="loginPassword" type="password" placeholder="Admin123!" />
-          <label>Role</label>
-          <select id="loginRole">
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-          </select>
-          <button
-            id="loginButton"
-            class="primary-button full"
-            onclick="performLogin()"
-          >
-            Continue
-          </button>
+          <input id="loginPassword" type="password" placeholder="••••••••" />
+          <button id="loginButton" class="primary-button full">Continue</button>
           <div class="hint">
-            Admin: ibarakumo22@gmail.com / ibrakie22 — select Admin to sign in
-            as admin.<br />
-            User: register or use admin account
+            <strong>Demo Accounts:</strong><br />
+            Admin: I-Tech<br />
+            Employee: any email / employee.
           </div>
         </div>
 
-        <!-- Registration Form -->
+        <!-- Register Form -->
         <div id="registerForm" class="form-block hidden">
-          <div style="display: flex; gap: 12px; margin-bottom: 16px">
-            <button
-              class="tab-button"
-              id="loginTabBtn2"
-              onclick="setAuthMode('login')"
-              style="flex: 1"
-            >
-              Login
-            </button>
-            <button
-              class="tab-button active"
-              id="registerTabBtn2"
-              onclick="setAuthMode('register')"
-              style="flex: 1"
-            >
-              Register
-            </button>
-          </div>
           <label>Full Name</label>
           <input id="registerName" type="text" placeholder="Your full name" />
           <label>Email</label>
-          <input
-            id="registerEmail"
-            type="email"
-            placeholder="your.email@company.com"
-          />
+          <input id="registerEmail" type="email" placeholder="your@email.com" />
           <label>Password</label>
-          <input
-            id="registerPassword"
-            type="password"
-            placeholder="Choose a secure password"
-          />
+          <input id="registerPassword" type="password" placeholder="••••••••" />
           <label>Confirm Password</label>
           <input
             id="registerPasswordConfirm"
             type="password"
-            placeholder="Confirm your password"
+            placeholder="••••••••"
           />
-          <button
-            id="registerButton"
-            class="primary-button full"
-            onclick="performRegister()"
-          >
+          <button id="registerButton" class="primary-button full">
             Create Account
           </button>
           <div class="hint">
-            Join the I-TECH team to manage equipment inventory efficiently.
+            Create a new account to get started with I-Tech Inventory.
           </div>
         </div>
       </div>
     </div>
 
     <div id="app" class="page app-page hidden">
-      <header id="appHeader" class="app-header glass-card">
+      <header class="app-header glass-card">
         <div>
           <h2>I-Tech Inventory</h2>
-          <p>
+          <p id="headerStatus">
             Modern tracking for equipment, daily history, and user signatures.
           </p>
         </div>
@@ -136,7 +95,7 @@
 
       <div class="layout">
         <aside class="sidebar glass-card">
-          <div class="sidebar-group">
+          <div class="sidebar-group" id="equipmentMetricsGroup">
             <h3>Equipment Metrics</h3>
             <div class="status-summary">
               <div>
@@ -158,7 +117,7 @@
             </div>
           </div>
 
-          <div class="sidebar-group">
+          <div class="sidebar-group" id="inventoryManagementGroup">
             <h3>Manage Inventory</h3>
             <input id="newEquipmentName" placeholder="New equipment name" />
             <button class="primary-button full" onclick="addEquipment()">
@@ -215,13 +174,6 @@
               >
                 Sign In
               </button>
-              <button
-                class="tab-button"
-                id="modeFaulty"
-                onclick="setSignMode('faulty')"
-              >
-                Faulty
-              </button>
             </div>
 
             <div class="grid-form">
@@ -231,16 +183,6 @@
                 id="purpose"
                 rows="2"
                 placeholder="Purpose of equipment use"
-              ></textarea>
-              <textarea
-                id="faultDescription"
-                rows="2"
-                placeholder="Fault description (optional)"
-              ></textarea>
-              <textarea
-                id="faultSolution"
-                rows="2"
-                placeholder="Suggested solution (optional)"
               ></textarea>
             </div>
 
@@ -260,10 +202,8 @@
               </div>
               <div class="signature-right">
                 <div class="preview-card">
-                  <p>
-                    Note: signatures are saved into history and visible from the
-                    History dashboard.
-                  </p>
+                  <p>Signature Preview</p>
+                  <img id="signaturePreview" alt="Signature preview" />
                 </div>
               </div>
             </div>
@@ -272,11 +212,8 @@
               <button class="primary-button large" onclick="submitSign()">
                 Complete Transaction
               </button>
-              <button
-                class="ghost-button large"
-                onclick="generateFaultSuggestion()"
-              >
-                AI Suggestion
+              <button class="secondary-button large" onclick="showFaultModal()">
+                Report Fault
               </button>
             </div>
           </section>
@@ -298,13 +235,12 @@
                 placeholder="Search history"
                 oninput="renderHistory()"
               />
-              <input id="historyDate" type="date" onchange="renderHistory()" />
               <button class="ghost-button" onclick="clearHistoryFilters()">
                 Clear filters
               </button>
             </div>
 
-            <div id="historyDates" class="history-dates"></div>
+            <div id="historyDatesList" class="history-dates-list"></div>
             <div id="historyList" class="history-list"></div>
           </section>
         </main>
@@ -312,54 +248,92 @@
         <aside class="right-panel glass-card">
           <div class="sidebar-group">
             <h3>Quick Actions</h3>
-            <button
-              id="quickToggle"
-              class="primary-button full"
-              onclick="toggleQuickActions()"
-            >
-              Quick Actions
+            <button class="secondary-button full" onclick="fixAllFaulty()">
+              Fix All Faulty
             </button>
-            <div id="quickActions" class="quick-actions hidden">
-              <button class="secondary-button full" onclick="fixAllFaulty()">
-                Fix All Faulty
-              </button>
-              <button class="ghost-button full" onclick="resetDay()">
-                Reset Selected Day
-              </button>
-            </div>
+            <button class="ghost-button full" onclick="resetDay()">
+              Reset Day
+            </button>
           </div>
 
           <div class="sidebar-group admin-panel hidden" id="adminPanel">
             <h3>Admin Monitor</h3>
             <p class="small">Only visible when admin is signed in.</p>
+            <div class="admin-summary">
+              <div>
+                <strong>Active users</strong>
+                <span id="activeUserCount">0</span>
+              </div>
+              <div>
+                <strong>Total registered</strong>
+                <span id="totalUserCount">0</span>
+              </div>
+            </div>
             <button class="primary-button full" onclick="loadAdminMonitor()">
               Refresh Admin Feed
             </button>
             <div id="adminFeed"></div>
+            <div class="admin-users">
+              <h4>User Accounts</h4>
+              <div id="adminUserList"></div>
+            </div>
+            <div id="adminUserActions" class="admin-actions hidden"></div>
           </div>
 
           <div class="sidebar-group">
             <h3>Faulty Equipment</h3>
             <div id="faultList"></div>
-            <div id="faultForm" class="fault-form">
-              <h4>Report Fault</h4>
-              <textarea
-                id="faultDescForm"
-                placeholder="Describe the problem"
-              ></textarea>
-              <textarea
-                id="faultSuggestedSolution"
-                placeholder="Suggested solution (optional)"
-              ></textarea>
-              <button
-                class="primary-button full"
-                onclick="submitFaultFromForm()"
-              >
-                Submit Fault
-              </button>
-            </div>
           </div>
         </aside>
+      </div>
+    </div>
+
+    <!-- Fault Report Modal -->
+    <div id="faultModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="faultModalTitle">Report Fault</h3>
+        <p id="faultModalSubtitle">
+          Enter issue details and suggested solution for the selected items.
+        </p>
+
+        <div id="selectedItemsDisplay">
+          <p class="small" style="color: var(--muted)">Selected Items:</p>
+          <div id="faultItemsList" class="fault-items-list"></div>
+        </div>
+
+        <label>Describe the Issue</label>
+        <textarea
+          id="faultDescForm"
+          placeholder="What is wrong with this equipment?"
+        ></textarea>
+
+        <label>Suggested Solution (Optional)</label>
+        <textarea
+          id="faultSuggestedSolution"
+          placeholder="How to fix it..."
+        ></textarea>
+
+        <div class="modal-actions">
+          <button class="primary-button full" onclick="submitFaultModal()">
+            Submit Fault Report
+          </button>
+          <button class="ghost-button full" onclick="hideFaultModal()">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fault Detail Modal -->
+    <div id="faultDetailModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="faultDetailTitle">Fault Details</h3>
+        <div id="faultDetailContent"></div>
+        <div class="modal-actions">
+          <button class="secondary-button full" id="faultDetailClose">
+            Close
+          </button>
+        </div>
       </div>
     </div>
 

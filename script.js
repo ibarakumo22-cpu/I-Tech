@@ -1,4 +1,9 @@
-﻿const BACKEND_URL = 'http://127.0.0.1:5000/api';
+﻿const BACKEND_URL = (function() {
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'http://127.0.0.1:5000/api';
+  }
+  return `${window.location.origin}/api`;
+})();
 const KEY_SESSION = 'itech_session';
 const KEY_CACHE = 'itech_cache';
 
@@ -17,8 +22,14 @@ const appState = {
     selectedEmail: null,
     selectedItemIds: [],
     inventory: [],
+    history: [],
+    faulty: []
   },
   adminMode: false,
+  historyView: 'dates',
+  selectedHistoryDate: null,
+  selectedFaultyId: null,
+  currentSignature: null
 };
 
 let canvas;
@@ -33,17 +44,12 @@ function init() {
   ctx = canvas?.getContext('2d');
   setupCanvas();
   
-  // Setup event listeners
   const loginBtn = document.getElementById('loginButton');
   const registerBtn = document.getElementById('registerButton');
   
   if (loginBtn) loginBtn.addEventListener('click', performLogin);
   if (registerBtn) registerBtn.addEventListener('click', performRegister);
   
-  document.getElementById('historySearch')?.addEventListener('input', renderHistory);
-  document.getElementById('historyDate')?.addEventListener('change', renderHistory);
-  
-  // Check if user is already logged in
   if (appState.user && appState.token) {
     console.log('✓ User already logged in:', appState.user.email);
     showApp();
@@ -119,8 +125,6 @@ function showLogin() {
   if (appPage) {
     appPage.classList.add('hidden');
   }
-  
-  console.log('→ Login page shown');
 }
 
 function showApp() {
@@ -133,8 +137,6 @@ function showApp() {
   if (appPage) {
     appPage.classList.remove('hidden');
   }
-  
-  console.log('→ App page shown');
   updateAppHeader();
 }
 
@@ -155,24 +157,21 @@ function clearSession() {
 }
 
 function setAuthMode(mode) {
-  console.log(`→ Auth mode: ${mode}`);
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
+  const loginTab = document.getElementById('loginTabBtn');
+  const registerTab = document.getElementById('registerTabBtn');
   
   if (mode === 'login') {
     if (loginForm) loginForm.classList.remove('hidden');
     if (registerForm) registerForm.classList.add('hidden');
-    document.getElementById('loginTabBtn')?.classList.add('active');
-    document.getElementById('registerTabBtn')?.classList.remove('active');
-    document.getElementById('loginTabBtn2')?.classList.remove('active');
-    document.getElementById('registerTabBtn2')?.classList.remove('active');
+    if (loginTab) loginTab.classList.add('active');
+    if (registerTab) registerTab.classList.remove('active');
   } else {
     if (loginForm) loginForm.classList.add('hidden');
     if (registerForm) registerForm.classList.remove('hidden');
-    document.getElementById('loginTabBtn')?.classList.remove('active');
-    document.getElementById('registerTabBtn')?.classList.add('active');
-    document.getElementById('loginTabBtn2')?.classList.remove('active');
-    document.getElementById('registerTabBtn2')?.classList.add('active');
+    if (loginTab) loginTab.classList.remove('active');
+    if (registerTab) registerTab.classList.add('active');
   }
 }
 
@@ -210,7 +209,6 @@ async function performLogin() {
     await loadData();
     showToast(`Welcome, ${data.user.name}!`, 'success');
     
-    // Clear login form
     document.getElementById('loginEmail').value = '';
     document.getElementById('loginPassword').value = '';
     
@@ -266,7 +264,6 @@ async function performRegister() {
     await loadData();
     showToast(data.message || 'Welcome to I-TECH!', 'success');
     
-    // Clear form
     document.getElementById('registerName').value = '';
     document.getElementById('registerEmail').value = '';
     document.getElementById('registerPassword').value = '';
@@ -322,7 +319,7 @@ async function api(path, options = {}) {
 }
 
 function saveLocalCache() {
-  localStorage.setItem(KEY_CACHE, JSON.stringify({ items: appState.items, history: appState.history }));
+  localStorage.setItem(KEY_CACHE, JSON.stringify({ items: appState.items, history: appState.history, faulty: appState.faulty }));
   console.log('✓ Cache saved locally');
 }
 
@@ -336,11 +333,13 @@ function loadLocalCache() {
     const cache = JSON.parse(raw);
     appState.items = cache.items || [];
     appState.history = cache.history || [];
+    appState.faulty = cache.faulty || [];
     console.log('✓ Loaded from local cache');
   } catch (error) {
     console.error('✗ Cache parse error:', error);
     appState.items = [];
     appState.history = [];
+    appState.faulty = [];
   }
 }
 
@@ -350,10 +349,10 @@ async function loadData() {
   const history = await api('/history');
   const faulty = await api('/faulty');
   
-  if (inventory && history) {
+  if (inventory && history && faulty) {
     appState.items = inventory.items;
     appState.history = history.history;
-    appState.faulty = faulty?.faulty || [];
+    appState.faulty = faulty.faulty || [];
     saveLocalCache();
     console.log(`✓ Data loaded: ${appState.items.length} items, ${appState.history.length} history, ${appState.faulty.length} faults`);
   } else {
@@ -484,6 +483,8 @@ function captureSignature() {
   if (!canvas) return;
   const data = canvas.toDataURL('image/png');
   appState.currentSignature = data;
+  const preview = document.getElementById('signaturePreview');
+  if (preview) preview.src = data;
   showToast('Signature captured', 'success');
 }
 
@@ -491,27 +492,37 @@ function clearPad() {
   if (!ctx || !canvas) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   appState.currentSignature = null;
+  const preview = document.getElementById('signaturePreview');
+  if (preview) preview.src = '';
 }
 
 function showFaultModal() {
-  const modal = document.getElementById('faultModal');
-  if (!modal) return;
-  appState.adminMode = false;
-  document.getElementById('faultModalTitle').textContent = 'Fault Report';
-  document.getElementById('faultModalSubtitle').textContent = 'Enter the issue details and suggested solution, then submit to save.';
-  modal.classList.remove('hidden');
-}
-
-function showAdminFaultModal() {
-  if (appState.admin.selectedItemIds.length === 0) {
-    showToast('Select equipment to mark faulty', 'error');
+  if (appState.selectedIds.length === 0) {
+    showToast('Select equipment to report fault for', 'error');
     return;
   }
   const modal = document.getElementById('faultModal');
   if (!modal) return;
-  appState.adminMode = true;
-  document.getElementById('faultModalTitle').textContent = 'Admin Fault Report';
-  document.getElementById('faultModalSubtitle').textContent = 'Add a description and optional solution for selected user equipment.';
+  
+  appState.adminMode = false;
+  document.getElementById('faultModalTitle').textContent = 'Report Fault';
+  document.getElementById('faultModalSubtitle').textContent = 'Enter issue details and suggested solution for the selected items.';
+  document.getElementById('faultDescForm').value = '';
+  document.getElementById('faultSuggestedSolution').value = '';
+  
+  // Display selected items
+  const itemsList = document.getElementById('faultItemsList');
+  itemsList.innerHTML = '';
+  appState.selectedIds.forEach((id) => {
+    const item = appState.items.find((i) => i.id === id);
+    if (item) {
+      const tag = document.createElement('span');
+      tag.className = 'fault-item-tag';
+      tag.textContent = item.name;
+      itemsList.appendChild(tag);
+    }
+  });
+  
   modal.classList.remove('hidden');
 }
 
@@ -598,33 +609,13 @@ async function submitSign() {
   showToast(`✓ ${appState.mode === 'sign-out' ? 'Signed out' : 'Signed in'}`, 'success');
 }
 
-async function generateFaultSuggestion() {
-  const suggestions = [
-    'Run a full restart before next use.',
-    'Check the power cable and replace if needed.',
-    'Update the firmware and retest.',
-    'Clean the connectors and inspect for damage.',
-    'Move the device to a different network port.',
-  ];
-  const suggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
-  const solutionField = document.getElementById('faultSuggestedSolution');
-  if (solutionField) solutionField.value = suggestion;
-  showToast('AI suggestion generated', 'success');
-}
-
-function toggleQuickActions() {
-  const container = document.getElementById('quickActions');
-  if (!container) return;
-  container.classList.toggle('hidden');
-}
-
 async function submitFaultModal() {
   const description = document.getElementById('faultDescForm').value.trim();
   const solution = document.getElementById('faultSuggestedSolution').value.trim();
   const itemIds = appState.adminMode ? appState.admin.selectedItemIds : appState.selectedIds;
 
   if (itemIds.length === 0) {
-    showToast('Select equipment to report fault for', 'error');
+    showToast('Select equipment', 'error');
     return;
   }
 
@@ -645,6 +636,7 @@ async function submitFaultModal() {
     if (response && response.items) {
       appState.admin.inventory = response.items;
       appState.admin.selectedItemIds = [];
+      await loadAdminUserData(appState.admin.selectedEmail);
       renderAdminUserActions();
     }
   } else {
@@ -653,31 +645,15 @@ async function submitFaultModal() {
       body: JSON.stringify({ itemIds, description, solution }),
     });
 
-    if (response && response.entry) {
-      appState.history.unshift(response.entry);
-      appState.selectedIds.forEach((id) => {
-        const item = appState.items.find((it) => it.id === id);
-        if (item) item.status = 'faulty';
-      });
-      appState.faulty.unshift({
-        itemIds,
-        description,
-        solution,
-        reportedBy: appState.user?.name || 'Unknown',
-        date: new Date().toISOString().slice(0, 10),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      });
+    if (response) {
+      await loadData();
     }
   }
 
-  document.getElementById('faultDescForm').value = '';
-  document.getElementById('faultSuggestedSolution').value = '';
-  appState.selectedIds = [];
-  appState.adminMode = false;
   hideFaultModal();
   saveLocalCache();
   render();
-  showToast('Fault submitted', 'success');
+  showToast('✓ Fault reported', 'success');
 }
 
 async function fixAllFaulty() {
@@ -694,43 +670,24 @@ async function fixAllFaulty() {
     if (response && response.item) {
       item.status = response.item.status;
     } else {
-      item.status = 'returned';
+      item.status = 'available';
     }
   }
   
-  saveLocalCache();
-  render();
-  showToast('All faulty equipment marked returned', 'success');
+  await loadData();
+  showToast('All faulty equipment marked fixed', 'success');
 }
 
 async function fixFaultItem(id) {
   console.log('→ Fixing item:', id);
   const response = await api(`/fix/${id}`, { method: 'POST' });
-  const item = appState.items.find((item) => item.id === id);
-  if (item) item.status = response?.item?.status || 'returned';
-  saveLocalCache();
-  render();
-  showToast('Faulty item marked returned', 'success');
-}
-
-async function resetDay() {
-  const date = document.getElementById('historyDate').value;
-  if (!date) {
-    showToast('Choose a day to reset', 'error');
-    return;
+  if (response) {
+    await loadData();
+    showToast('Item marked fixed', 'success');
   }
-  if (!window.confirm(`Reset all history entries for ${date}?`)) return;
-  
-  console.log('→ Resetting history for:', date);
-  const response = await api('/history/reset', { method: 'POST', body: JSON.stringify({ date }) });
-  
-  appState.history = appState.history.filter((entry) => entry.date !== date);
-  saveLocalCache();
-  render();
-  showToast('History reset for selected day', 'success');
 }
 
-async function exportHistory() {
+function exportHistory() {
   const blob = new Blob([JSON.stringify(appState.history, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -745,17 +702,29 @@ async function exportHistory() {
 
 function clearHistoryFilters() {
   document.getElementById('historySearch').value = '';
-  document.getElementById('historyDate').value = '';
+  appState.historyView = 'dates';
+  appState.selectedHistoryDate = null;
   renderHistory();
 }
 
 function render() {
+  if (appState.user?.role === 'admin') {
+    renderAdminDashboard();
+  } else {
+    renderEmployeeDashboard();
+  }
+  updateAppHeader();
+}
+
+function renderEmployeeDashboard() {
   renderInventory();
   renderStats();
   renderHistory();
   renderFaultList();
+}
+
+function renderAdminDashboard() {
   updateAdminPanel();
-  updateAppHeader();
 }
 
 function updateAppHeader() {
@@ -818,64 +787,117 @@ function renderStats() {
 }
 
 function renderHistory() {
-  const container = document.getElementById('historyList');
-  if (!container) return;
-  
-  container.innerHTML = '';
-  const search = document.getElementById('historySearch').value.trim().toLowerCase();
-  const dateFilter = document.getElementById('historyDate').value;
-  
-  renderHistoryDates();
-  
-  const filtered = appState.history.filter((entry) => {
-    if (dateFilter && entry.date !== dateFilter) return false;
-    if (!search) return true;
-    const combined = `${entry.action} ${entry.userName} ${entry.dept} ${entry.purpose || entry.notes || ''} ${entry.itemNames?.join(' ') || ''}`;
-    return combined.toLowerCase().includes(search);
-  });
-  
-  if (filtered.length === 0) {
-    container.innerHTML = '<div class="history-entry"><p>No activity recorded yet.</p></div>';
-    return;
+  if (appState.historyView === 'dates') {
+    renderHistoryDates();
+  } else if (appState.historyView === 'day') {
+    renderHistoryDay();
   }
-  
-  filtered.slice(0, 60).forEach((entry) => {
-    const card = document.createElement('div');
-    card.className = 'history-entry';
-    const items = entry.itemNames ? entry.itemNames.join(', ') : (entry.items || []).join(', ');
-    card.innerHTML = `
-      <h4>${entry.action}</h4>
-      <small>${entry.date} · ${entry.time}</small>
-      <p><strong>${entry.userName}</strong> · ${entry.dept}</p>
-      <p>${items}</p>
-      <p class="small">${entry.purpose || entry.notes || ''}</p>
-      ${entry.signature ? `<div class="sig-wrap"><img src="${entry.signature}" alt="Signature" /></div>` : ''}
-    `;
-    container.appendChild(card);
-  });
 }
 
 function renderHistoryDates() {
-  const datesEl = document.getElementById('historyDates');
-  if (!datesEl) return;
+  const datesList = document.getElementById('historyDatesList');
+  const historyList = document.getElementById('historyList');
+  
+  if (!datesList) return;
+  
+  datesList.innerHTML = '';
+  historyList.innerHTML = '';
   
   const grouped = {};
   appState.history.forEach((e) => { 
     grouped[e.date] = (grouped[e.date] || 0) + 1; 
   });
   
-  const keys = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1));
-  datesEl.innerHTML = '';
+  const dates = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1));
   
-  keys.forEach((d) => {
+  if (dates.length === 0) {
+    datesList.innerHTML = '<div class="small" style="color: var(--muted);">No history records yet.</div>';
+    return;
+  }
+  
+  dates.forEach((date) => {
     const btn = document.createElement('button');
-    btn.className = 'ghost-button';
-    btn.textContent = `${d} (${grouped[d]})`;
-    btn.onclick = () => { 
-      document.getElementById('historyDate').value = d; 
-      renderHistory(); 
+    btn.className = 'date-button';
+    btn.innerHTML = `
+      <span>${date}</span>
+      <span class="date-count">${grouped[date]} activities</span>
+    `;
+    btn.onclick = () => {
+      appState.selectedHistoryDate = date;
+      appState.historyView = 'day';
+      renderHistory();
     };
-    datesEl.appendChild(btn);
+    datesList.appendChild(btn);
+  });
+}
+
+function renderHistoryDay() {
+  const datesList = document.getElementById('historyDatesList');
+  const container = document.getElementById('historyList');
+  
+  if (!datesList || !container) return;
+  
+  datesList.innerHTML = '';
+  const backBtn = document.createElement('button');
+  backBtn.className = 'date-button';
+  backBtn.textContent = '← Back to All Dates';
+  backBtn.onclick = () => {
+    appState.historyView = 'dates';
+    appState.selectedHistoryDate = null;
+    renderHistory();
+  };
+  datesList.appendChild(backBtn);
+  
+  container.innerHTML = '';
+  const dayHistory = appState.history.filter((e) => e.date === appState.selectedHistoryDate);
+  
+  if (dayHistory.length === 0) {
+    container.innerHTML = '<div class="history-entry"><p>No activity for this day.</p></div>';
+    return;
+  }
+  
+  // Group by item name
+  const grouped = {};
+  dayHistory.forEach((entry) => {
+    entry.itemNames.forEach((itemName) => {
+      if (!grouped[itemName]) {
+        grouped[itemName] = [];
+      }
+      grouped[itemName].push(entry);
+    });
+  });
+  
+  // Render grouped by item
+  Object.keys(grouped).sort().forEach((itemName) => {
+    grouped[itemName].forEach((entry) => {
+      const card = document.createElement('div');
+      card.className = 'history-entry';
+      
+      let content = `
+        <div class="history-header">
+          <h4>${itemName}</h4>
+          <div class="history-user">${entry.action}</div>
+        </div>
+        <div class="history-details">
+          <strong>${entry.userName}</strong> • ${entry.time}
+        </div>
+      `;
+      
+      if (entry.dept) {
+        content += `<div class="history-details"><strong>Department:</strong> ${entry.dept}</div>`;
+      }
+      
+      if (entry.purpose) {
+        content += `<div class="history-details"><strong>Purpose:</strong> ${entry.purpose}</div>`;
+      }
+      
+      if (entry.signature) {
+        content += `<div class="sig-wrap"><img src="${entry.signature}" alt="Signature" /></div>`;
+      }
+      
+      card.innerHTML = content;
+      container.appendChild(card);
+    });
   });
 }
 
@@ -885,38 +907,56 @@ function renderFaultList() {
   
   container.innerHTML = '';
   if (!appState.faulty || appState.faulty.length === 0) {
-    container.innerHTML = '<div class="fault-entry"><p>No faulty equipment.</p></div>';
+    container.innerHTML = '<div class="fault-entry"><p class="small">No faulty equipment.</p></div>';
     return;
   }
   
   appState.faulty.forEach((entry) => {
     const card = document.createElement('div');
     card.className = 'fault-entry';
+    card.style.cursor = 'pointer';
+    card.onclick = () => showFaultDetail(entry);
     card.innerHTML = `
-      <h4>${entry.itemName || entry.itemIds?.map((id) => id).join(', ')}</h4>
-      <small>Reported by ${entry.reportedBy || appState.user?.name || 'Unknown'} on ${entry.date} ${entry.time}</small>
-      <p>${entry.description}</p>
-      ${entry.solution ? `<p><strong>Solution:</strong> ${entry.solution}</p>` : ''}
-      <button class="ghost-button" onclick="fixFaultItem(${entry.itemId || (entry.itemIds?.[0] || 0)})">Mark Fixed</button>
+      <h4>${entry.itemName}</h4>
+      <small>${entry.date} • ${entry.time}</small>
+      <p class="small" style="color: var(--muted); margin: 6px 0;">⚠️ ${entry.description}</p>
+      <button class="ghost-button small" onclick="event.stopPropagation(); fixFaultItem(${entry.itemId})">Mark Fixed</button>
     `;
     container.appendChild(card);
   });
 }
 
+function showFaultDetail(faultEntry) {
+  const modal = document.getElementById('faultDetailModal');
+  if (!modal) return;
+  
+  document.getElementById('faultDetailTitle').textContent = faultEntry.itemName;
+  document.getElementById('faultDetailContent').innerHTML = `
+    <p><strong>Status:</strong> Faulty</p>
+    <p><strong>Reported by:</strong> ${faultEntry.reportedBy}</p>
+    <p><strong>Date & Time:</strong> ${faultEntry.date} at ${faultEntry.time}</p>
+    <hr style="border: none; border-top: 1px solid var(--border); margin: 12px 0;">
+    <p><strong>Issue Description:</strong></p>
+    <p>${faultEntry.description}</p>
+    ${faultEntry.solution ? `
+      <p><strong>Suggested Solution:</strong></p>
+      <p>${faultEntry.solution}</p>
+    ` : '<p style="color: var(--muted);"><em>No solution provided yet.</em></p>'}
+  `;
+  document.getElementById('faultDetailClose').onclick = () => modal.classList.add('hidden');
+  modal.classList.remove('hidden');
+}
+
 function updateAdminPanel() {
   const adminPanel = document.getElementById('adminPanel');
-  const metricsGroup = document.getElementById('equipmentMetricsGroup');
-  const manageGroup = document.getElementById('inventoryManagementGroup');
-
-  if (appState.user?.role === 'admin') {
-    adminPanel.classList.remove('hidden');
-    metricsGroup?.classList.add('hidden');
-    manageGroup?.classList.add('hidden');
-  } else {
+  if (!adminPanel) return;
+  
+  if (appState.user?.role !== 'admin') {
     adminPanel.classList.add('hidden');
-    metricsGroup?.classList.remove('hidden');
-    manageGroup?.classList.remove('hidden');
+    return;
   }
+  
+  adminPanel.classList.remove('hidden');
 }
 
 async function loadAdminMonitor() {
@@ -945,7 +985,7 @@ async function loadAdminMonitor() {
   summary.className = 'admin-entry';
   summary.innerHTML = `
     <h4>Admin Summary</h4>
-    <p>${response.users.length} accounts.</p>
+    <p>${response.users.length} registered accounts.</p>
     <p>${response.active_users_count || 0} active sessions.</p>
   `;
   feed.appendChild(summary);
@@ -953,7 +993,7 @@ async function loadAdminMonitor() {
   if (response.logins && response.logins.length) {
     const logs = document.createElement('div');
     logs.className = 'admin-entry';
-    logs.innerHTML = `<h4>Recent Logins</h4>`;
+    logs.innerHTML = `<h4>Recent Activity</h4>`;
     const list = document.createElement('ul');
     response.logins.slice(-40).reverse().forEach((l) => {
       const li = document.createElement('li');
@@ -983,7 +1023,7 @@ function renderAdminUserList() {
       <div>
         <strong>${user.name}</strong>
         <p class="small">${user.email}</p>
-        <p class="small">${user.items_count} items · ${user.history_count} records</p>
+        <p class="small">${user.items_count} items · ${user.history_count} records · ${user.faulty_count} faults</p>
       </div>
       <button class="secondary-button full" onclick="selectAdminUser('${user.email}')">Manage</button>
     `;
@@ -994,16 +1034,20 @@ function renderAdminUserList() {
 async function selectAdminUser(email) {
   appState.admin.selectedEmail = email;
   appState.admin.selectedItemIds = [];
-
-  const response = await api(`/admin/user/${encodeURIComponent(email)}/inventory`);
-  if (!response) {
-    showToast('Unable to load user inventory', 'error');
-    return;
-  }
-
-  appState.admin.inventory = response.items || [];
+  await loadAdminUserData(email);
   renderAdminUserActions();
   showToast(`Managing ${email}`, 'success');
+}
+
+async function loadAdminUserData(email) {
+  const response = await api(`/admin/user/${encodeURIComponent(email)}/inventory`);
+  if (!response) {
+    showToast('Unable to load user data', 'error');
+    return;
+  }
+  appState.admin.inventory = response.items || [];
+  appState.admin.history = response.history || [];
+  appState.admin.faulty = response.faulty || [];
 }
 
 function renderAdminUserActions() {
@@ -1021,17 +1065,17 @@ function renderAdminUserActions() {
   const selectedCount = appState.admin.selectedItemIds.length;
 
   container.innerHTML = `
-    <h4>Manage ${email}</h4>
+    <h4>Manage ${email.split('@')[0]}</h4>
     <div class="admin-actions-row">
-      <button class="secondary-button full" onclick="adminInventoryAction('sign_out')">Sign Out Selected</button>
-      <button class="secondary-button full" onclick="adminInventoryAction('sign_in')">Sign In Selected</button>
-      <button class="danger-button full" onclick="showAdminFaultModal()">Mark Faulty</button>
+      <button class="secondary-button full" onclick="adminInventoryAction('sign_out')">Sign Out</button>
+      <button class="secondary-button full" onclick="adminInventoryAction('sign_in')">Sign In</button>
+      <button class="danger-button full" onclick="adminInventoryAction('mark_faulty')">Mark Faulty</button>
     </div>
     <p class="small">${selectedCount} item(s) selected.</p>
-    <div class="admin-inventory-list"></div>
+    <div id="adminInventoryList" class="admin-inventory-list"></div>
   `;
 
-  const list = container.querySelector('.admin-inventory-list');
+  const list = document.getElementById('adminInventoryList');
   if (!list) return;
 
   if (!appState.admin.inventory.length) {
@@ -1087,7 +1131,7 @@ async function adminInventoryAction(action) {
   appState.admin.inventory = response.items || appState.admin.inventory;
   appState.admin.selectedItemIds = [];
   renderAdminUserActions();
-  showToast(`Admin action ${action} completed`, 'success');
+  showToast(`✓ Action completed`, 'success');
 }
 
 function formatStatus(status) {
@@ -1117,4 +1161,18 @@ function showToast(message, type = 'success') {
 function toggleTheme() {
   document.body.classList.toggle('light');
   showToast('Theme toggled', 'info');
+}
+
+function resetDay() {
+  if (!appState.selectedHistoryDate) {
+    showToast('Select a date first', 'error');
+    return;
+  }
+  if (!window.confirm(`Reset all activities for ${appState.selectedHistoryDate}?`)) return;
+  appState.history = appState.history.filter((e) => e.date !== appState.selectedHistoryDate);
+  appState.selectedHistoryDate = null;
+  appState.historyView = 'dates';
+  saveLocalCache();
+  render();
+  showToast('Day reset', 'success');
 }

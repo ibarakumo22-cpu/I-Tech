@@ -108,41 +108,20 @@ textarea {
   line-height: 1.55;
 }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth-tabs .tab-button {
+  width: 100%;
+}
+
 .form-block {
   display: grid;
   gap: 14px;
-}
-
-/* Login role selector styling */
-#loginRole {
-  appearance: none;
-  -webkit-appearance: none;
-  background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
-  border: 1px solid var(--border);
-  padding: 10px 14px;
-  border-radius: 12px;
-  color: var(--text);
-  width: 100%;
-}
-
-/* Quick Actions animated container */
-.quick-actions {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 320ms cubic-bezier(.2,.9,.2,1), opacity 220ms ease, transform 220ms ease;
-  opacity: 0;
-  transform: translateY(-6px);
-}
-.quick-actions:not(.hidden) {
-  max-height: 420px;
-  opacity: 1;
-  transform: translateY(0);
-}
-
-#quickToggle {
-  display: block;
-  width: 100%;
-  text-align: left;
 }
 
 label {
@@ -212,6 +191,11 @@ button:hover {
   width: 100%;
 }
 
+.large {
+  padding: 16px 24px;
+  font-size: 16px;
+}
+
 .app-header {
   display: flex;
   align-items: center;
@@ -221,7 +205,6 @@ button:hover {
   margin-bottom: 24px;
 }
 
-/* Sticky header */
 #appHeader {
   position: sticky;
   top: 12px;
@@ -457,6 +440,42 @@ canvas {
   margin-top: 24px;
 }
 
+.history-dates-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.date-button {
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
+}
+
+.date-button:hover {
+  background: rgba(95, 141, 255, 0.12);
+  border-color: var(--primary);
+}
+
+.date-count {
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
 .history-list {
   display: grid;
   gap: 16px;
@@ -467,7 +486,7 @@ canvas {
 
 .history-card .filter-row {
   display: grid;
-  grid-template-columns: 1fr minmax(150px, 220px) auto;
+  grid-template-columns: 1fr auto;
   gap: 12px;
   margin-top: 18px;
 }
@@ -478,6 +497,29 @@ canvas {
   padding: 18px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.04);
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.history-header h4 {
+  margin: 0;
+}
+
+.history-user {
+  background: rgba(95, 141, 255, 0.15);
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.history-details {
+  margin: 6px 0;
+  font-size: 14px;
 }
 
 .history-entry h4,
@@ -498,6 +540,15 @@ canvas {
   border-radius: 16px;
   margin-top: 12px;
   background: #fff;
+  max-height: 200px;
+  object-fit: contain;
+}
+
+.sig-wrap {
+  background: #fff;
+  padding: 12px;
+  border-radius: 16px;
+  margin-top: 12px;
 }
 
 .right-panel {
@@ -507,6 +558,21 @@ canvas {
 
 .admin-panel {
   padding-top: 14px;
+}
+
+.admin-summary {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+}
+
+.admin-summary div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
 }
 
 .admin-user-card,
@@ -543,6 +609,7 @@ canvas {
   place-items: center;
   background: rgba(7, 16, 33, 0.72);
   padding: 24px;
+  backdrop-filter: blur(4px);
 }
 
 .modal-card {
@@ -554,6 +621,8 @@ canvas {
   box-shadow: var(--shadow);
   display: grid;
   gap: 18px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-actions {
@@ -563,6 +632,52 @@ canvas {
 
 .modal textarea {
   min-height: 120px;
+}
+
+.fault-items-list {
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 12px;
+  margin: 0;
+}
+
+.fault-item-tag {
+  display: inline-block;
+  background: rgba(95, 141, 255, 0.15);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 4px 4px 4px 0;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--success);
+  color: #fff;
+  font-weight: 500;
+  z-index: 300;
+  transition: opacity 0.3s ease;
+}
+
+.toast.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toast.error {
+  background: var(--danger);
+}
+
+.toast.info {
+  background: var(--primary);
 }
 
 @media (max-width: 1200px) {
@@ -584,5 +699,13 @@ canvas {
 
   .history-card .filter-row {
     grid-template-columns: 1fr;
+  }
+
+  .auth-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .layout {
+    gap: 16px;
   }
 }
