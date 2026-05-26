@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>I-Tech Inventory</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="loginPage" class="page login-page active">
+      <div class="glass-card login-card">
+        <div class="brand">
+          <div class="brand-mark">I</div>
+          <div>
+            <h1>I-Tech Inventory</h1>
+            <p>
+              Secure access for equipment sign out, sign in, and audit history.
+            </p>
+          </div>
+        </div>
+
+        <div class="form-block">
+          <label>Email</label>
+          <input id="loginEmail" type="email" placeholder="admin@itech.local" />
+          <label>Password</label>
+          <input id="loginPassword" type="password" placeholder="Admin123!" />
+          <button id="loginButton" class="primary-button">Continue</button>
+          <div class="hint">
+            Admin: admin@itech.local / Admin123!<br />
+            User: any email / employee
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="app" class="page app-page hidden">
+      <header class="app-header glass-card">
+        <div>
+          <h2>I-Tech Inventory</h2>
+          <p id="headerStatus">Modern tracking for equipment, daily history, and user signatures.</p>
+        </div>
+        <div class="header-actions">
+          <button class="ghost-button" onclick="toggleTheme()">
+            Dark / Light
+          </button>
+          <button class="secondary-button" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar glass-card">
+          <div class="sidebar-group" id="equipmentMetricsGroup">
+            <h3>Equipment Metrics</h3>
+            <div class="status-summary">
+              <div>
+                <span class="chip available">🟢</span
+                ><span id="countAvailable">0</span> Available
+              </div>
+              <div>
+                <span class="chip signed-out">🔴</span
+                ><span id="countSignedOut">0</span> Signed Out
+              </div>
+              <div>
+                <span class="chip faulty">🟠</span
+                ><span id="countFaulty">0</span> Faulty
+              </div>
+              <div>
+                <span class="chip returned">🔵</span
+                ><span id="countReturned">0</span> Returned
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-group" id="inventoryManagementGroup">
+            <h3>Manage Inventory</h3>
+            <input id="newEquipmentName" placeholder="New equipment name" />
+            <button class="primary-button full" onclick="addEquipment()">
+              Add Equipment
+            </button>
+            <input id="renameEquipmentName" placeholder="Rename selected to…" />
+            <button class="secondary-button full" onclick="renameSelected()">
+              Rename Selected
+            </button>
+            <button class="danger-button full" onclick="removeSelected()">
+              Remove Selected
+            </button>
+            <button class="ghost-button full" onclick="resetInventory()">
+              Reset All Statuses
+            </button>
+          </div>
+
+          <div class="sidebar-group">
+            <h3>Search & Select</h3>
+            <input
+              id="inventorySearch"
+              placeholder="Search equipment"
+              oninput="handleInventorySearch()"
+            />
+            <div id="equipmentList" class="list-block"></div>
+          </div>
+        </aside>
+
+        <main class="main-panel">
+          <section class="glass-card center-card">
+            <div class="section-header">
+              <div>
+                <h3>Sign Out / Sign In</h3>
+                <p>
+                  Choose items, enter user details, sign electronically, and
+                  complete the record.
+                </p>
+              </div>
+              <div class="label-pill" id="selectionCount">0 selected</div>
+            </div>
+
+            <div class="sign-row">
+              <button
+                class="tab-button active"
+                id="modeSignOut"
+                onclick="setSignMode('sign-out')"
+              >
+                Sign Out
+              </button>
+              <button
+                class="tab-button"
+                id="modeSignIn"
+                onclick="setSignMode('sign-in')"
+              >
+                Sign In
+              </button>
+            </div>
+
+            <div class="grid-form">
+              <input id="userName" placeholder="User name" />
+              <input id="dept" placeholder="Department / Team" />
+              <textarea
+                id="purpose"
+                rows="2"
+                placeholder="Purpose of equipment use"
+              ></textarea>
+            </div>
+
+            <div class="signature-panel">
+              <div class="signature-left">
+                <div class="canvas-wrap">
+                  <canvas id="signCanvas"></canvas>
+                </div>
+                <div class="signature-actions">
+                  <button class="secondary-button" onclick="clearPad()">
+                    Clear
+                  </button>
+                  <button class="ghost-button" onclick="captureSignature()">
+                    Preview
+                  </button>
+                </div>
+              </div>
+              <div class="signature-right">
+                <div class="preview-card">
+                  <p>Signature Preview</p>
+                  <img id="signaturePreview" alt="Signature preview" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="primary-button large" onclick="submitSign()">
+                Complete Transaction
+              </button>
+              <button class="secondary-button large" onclick="showFaultModal()">
+                Report Fault
+              </button>
+              <button class="ghost-button large" onclick="generateFaultSuggestion()">
+                AI Suggestion
+              </button>
+            </div>
+          </section>
+
+          <section class="glass-card history-card">
+            <div class="section-header">
+              <div>
+                <h3>History Dashboard</h3>
+                <p>Daily activity, search, filters, and signature review.</p>
+              </div>
+              <button class="secondary-button" onclick="exportHistory()">
+                Export JSON
+              </button>
+            </div>
+
+            <div class="filter-row">
+              <input
+                id="historySearch"
+                placeholder="Search history"
+                oninput="renderHistory()"
+              />
+              <input id="historyDate" type="date" onchange="renderHistory()" />
+              <button class="ghost-button" onclick="clearHistoryFilters()">
+                Clear filters
+              </button>
+            </div>
+
+            <div id="historyList" class="history-list"></div>
+          </section>
+        </main>
+
+        <aside class="right-panel glass-card">
+          <div class="sidebar-group">
+            <h3>Quick Actions</h3>
+            <button class="secondary-button full" onclick="fixAllFaulty()">
+              Fix All Faulty
+            </button>
+            <button class="ghost-button full" onclick="resetDay()">
+              Reset Selected Day
+            </button>
+          </div>
+
+          <div class="sidebar-group admin-panel hidden" id="adminPanel">
+            <h3>Admin Monitor</h3>
+            <p class="small">Only visible when admin is signed in.</p>
+            <div class="admin-summary">
+              <div><strong>Active users</strong> <span id="activeUserCount">0</span></div>
+              <div><strong>Total registered</strong> <span id="totalUserCount">0</span></div>
+            </div>
+            <button class="primary-button full" onclick="loadAdminMonitor()">
+              Refresh Admin Feed
+            </button>
+            <div id="adminFeed"></div>
+            <div class="admin-users">
+              <h4>User Accounts</h4>
+              <div id="adminUserList"></div>
+            </div>
+            <div id="adminUserActions" class="admin-actions hidden"></div>
+          </div>
+
+          <div class="sidebar-group">
+            <h3>Faulty Equipment</h3>
+            <div id="faultList"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div id="faultModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="faultModalTitle">Fault Report</h3>
+        <p id="faultModalSubtitle">Enter the issue details and suggested solution, then submit to save.</p>
+        <textarea id="faultDescForm" placeholder="Describe the problem"></textarea>
+        <textarea id="faultSuggestedSolution" placeholder="Suggested solution (optional)"></textarea>
+        <div class="modal-actions">
+          <button class="primary-button full" onclick="submitFaultModal()">Submit Fault</button>
+          <button class="ghost-button full" onclick="hideFaultModal()">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <script src="script.js" defer></script>
+  </body>
+</html>

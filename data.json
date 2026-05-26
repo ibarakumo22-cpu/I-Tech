@@ -1,0 +1,156 @@
+{
+  "items": [
+    {
+      "id": 1680000000001,
+      "name": "MacBook Pro 16",
+      "status": "available"
+    },
+    {
+      "id": 1680000000002,
+      "name": "Dell XPS 15",
+      "status": "available"
+    },
+    {
+      "id": 1680000000003,
+      "name": "Canon EOS R6",
+      "status": "available"
+    },
+    {
+      "id": 1680000000004,
+      "name": "Microsoft Surface",
+      "status": "available"
+    }
+  ],
+  "history": [],
+  "logins": [
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:30:58.185821"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:30:58.294091"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:37:25.280158"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:37:25.536839"
+    },
+    {
+      "email": "lysteribioku@gmail.com",
+      "time": "2026-05-25T20:41:38.658482"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:49:48.850280"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:49:49.038683"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:57:55.647471"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T20:57:55.699837"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T21:15:06.215010",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-25T21:15:06.229693",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-25T21:46:27.990896",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-25T21:46:28.030496",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku@gmail.com",
+      "time": "2026-05-26T00:22:26.896977",
+      "action": "login"
+    },
+    {
+      "email": "lysteribioku@gmail.com",
+      "time": "2026-05-26T00:22:26.898130",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T05:21:53.993219",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T05:21:53.995701",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T06:00:26.141219",
+      "action": "login"
+    },
+    {
+      "email": "ibarakumo22@gmail.com",
+      "time": "2026-05-26T06:00:26.142277",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T06:03:05.577785",
+      "action": "login"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "time": "2026-05-26T06:03:05.578310",
+      "action": "login"
+    }
+  ],
+  "users": [
+    {
+      "email": "ibarakumo22@gmail.com",
+      "password": "ibrakie22",
+      "name": "Ibarakumo",
+      "registered_at": "2026-05-25T19:55:43.097078"
+    },
+    {
+      "email": "lysteribioku@gmail.com",
+      "password": "lyster1987",
+      "name": "Lyster",
+      "registered_at": "2026-05-25T20:41:38.185680"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "password": "Tokoni123",
+      "name": "Tokoni",
+      "registered_at": "2026-05-25T21:46:27.931450"
+    },
+    {
+      "email": "Tokoni@gmail.com",
+      "password": "Tokoni123",
+      "name": "Tokoni",
+      "registered_at": "2026-05-25T21:46:27.931641"
+    }
+  ],
+  "user_data": {
+    "Tokoni@gmail.com": {
+      "items": [],
+      "history": [],
+      "faulty": []
+    }
+  }
+}
