@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -59,8 +59,14 @@
           <label>Password</label>
           <input id="registerPassword" type="password" placeholder="••••••••" />
           <label>Confirm Password</label>
-          <input id="registerPasswordConfirm" type="password" placeholder="••••••••" />
-          <button id="registerButton" class="primary-button full">Create Account</button>
+          <input
+            id="registerPasswordConfirm"
+            type="password"
+            placeholder="••••••••"
+          />
+          <button id="registerButton" class="primary-button full">
+            Create Account
+          </button>
           <div class="hint">
             Create a new account to get started with I-Tech Inventory.
           </div>
@@ -72,7 +78,9 @@
       <header class="app-header glass-card">
         <div>
           <h2>I-Tech Inventory</h2>
-          <p id="headerStatus">Modern tracking for equipment, daily history, and user signatures.</p>
+          <p id="headerStatus">
+            Modern tracking for equipment, daily history, and user signatures.
+          </p>
         </div>
         <div class="header-actions">
           <button class="ghost-button" onclick="toggleTheme()">
@@ -211,7 +219,10 @@
               <button class="secondary-button large" onclick="showFaultModal()">
                 Report Fault
               </button>
-              <button class="ghost-button large" onclick="generateFaultSuggestion()">
+              <button
+                class="ghost-button large"
+                onclick="generateFaultSuggestion()"
+              >
                 AI Suggestion
               </button>
             </div>
@@ -259,8 +270,14 @@
             <h3>Admin Monitor</h3>
             <p class="small">Only visible when admin is signed in.</p>
             <div class="admin-summary">
-              <div><strong>Active users</strong> <span id="activeUserCount">0</span></div>
-              <div><strong>Total registered</strong> <span id="totalUserCount">0</span></div>
+              <div>
+                <strong>Active users</strong>
+                <span id="activeUserCount">0</span>
+              </div>
+              <div>
+                <strong>Total registered</strong>
+                <span id="totalUserCount">0</span>
+              </div>
             </div>
             <button class="primary-button full" onclick="loadAdminMonitor()">
               Refresh Admin Feed

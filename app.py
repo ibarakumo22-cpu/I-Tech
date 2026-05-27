@@ -31,8 +31,33 @@ logger.info(f'Data File: {DATA_FILE}')
 app = Flask(__name__, static_folder='')
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
+# Session persistence to reduce logout on reload/crash. Stored on disk for now.
+SESSIONS_FILE = 'sessions.json'
 sessions = {}
 active_users = set()
+
+def load_sessions():
+    global sessions
+    try:
+        if os.path.exists(SESSIONS_FILE):
+            with open(SESSIONS_FILE, 'r') as sf:
+                sessions = json.load(sf)
+                logger.info(f'Loaded {len(sessions)} persisted sessions')
+        else:
+            sessions = {}
+    except Exception as e:
+        logger.error(f'Error loading sessions file: {e}')
+        sessions = {}
+
+def save_sessions():
+    try:
+        with open(SESSIONS_FILE, 'w') as sf:
+            json.dump(sessions, sf)
+    except Exception as e:
+        logger.error(f'Error saving sessions file: {e}')
+
+# Initialize sessions from disk
+load_sessions()
 
 # Load or initialize data
 if not os.path.exists(DATA_FILE):
@@ -89,6 +114,10 @@ def get_user_data(email):
 def create_token(user):
     t = str(uuid.uuid4())
     sessions[t] = user
+    try:
+        save_sessions()
+    except Exception:
+        logger.debug('Could not persist sessions immediately')
     active_users.add(user['email'])
     logger.debug(f'Token created for {user.get("email")}')
     logger.info(f'Active users now: {len(active_users)}')
@@ -199,6 +228,10 @@ def logout():
             user = sessions[token]
             active_users.discard(user['email'])
             del sessions[token]
+            try:
+                save_sessions()
+            except Exception:
+                logger.debug('Could not persist sessions on logout')
             data['logins'].append({'email': user['email'], 'time': datetime.utcnow().isoformat(), 'action': 'logout'})
             save_data()
             logger.info(f'✓ User logout: {user["email"]}. Active users: {len(active_users)}')
@@ -600,4 +633,14 @@ if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     logger.info(f'Starting Flask server on 0.0.0.0:{port}')
     print(f"\n✓ Server running: http://127.0.0.1:{port}\n")
-    app.run(host='0.0.0.0', port=port, debug=True)
+
+    # Improve JSON ordering stability and limit uploads
+    app.config['JSON_SORT_KEYS'] = False
+    app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+
+    app.run(
+        host='0.0.0.0',
+        port=port,
+        debug=False,
+        threaded=True
+    )

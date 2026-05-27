@@ -628,9 +628,14 @@ async function submitFaultModal() {
   showToast('Submitting fault...', 'info');
 
   if (appState.adminMode && appState.admin.selectedEmail) {
-    const response = await api(`/admin/user/${encodeURIComponent(appState.admin.selectedEmail)}/inventory`, {
+    const response = await api(`/admin/user/${encodeURIComponent(appState.admin.selectedEmail)}/action`, {
       method: 'POST',
-      body: JSON.stringify({ action: 'mark_faulty', itemIds, description, solution }),
+      body: JSON.stringify({
+        action: 'mark_faulty',
+        itemIds,
+        description,
+        solution
+      }),
     });
 
     if (response && response.items) {
@@ -1118,9 +1123,12 @@ async function adminInventoryAction(action) {
     return;
   }
 
-  const response = await api(`/admin/user/${encodeURIComponent(appState.admin.selectedEmail)}/inventory`, {
+  const response = await api(`/admin/user/${encodeURIComponent(appState.admin.selectedEmail)}/action`, {
     method: 'POST',
-    body: JSON.stringify({ action, itemIds: appState.admin.selectedItemIds }),
+    body: JSON.stringify({
+      action,
+      itemIds: appState.admin.selectedItemIds
+    }),
   });
 
   if (!response) {
